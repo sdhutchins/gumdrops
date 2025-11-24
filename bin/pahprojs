@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# ------------------------------------------------------------------
+# [Shaurita Hutchins] pahprojs
+#          This script launches PAH projects using gum and iTerm2
+#          Usage: pahprojs
+
+BASE_DIR="$HOME/Documents/Git-Repos/pah-repos"
+
+# collect project directories
+projects=($(find "$BASE_DIR" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort))
+[ ${#projects[@]} -eq 0 ] && echo "⚠️  No projects found in $BASE_DIR" && exit 1
+
+# interactive selection
+selection=$(printf "%s\n" "${projects[@]}" | gum choose --height 15 --header "Select a PAH project to open:")
+[ -z "$selection" ] && echo "❌ Cancelled." && exit 0
+
+target="$BASE_DIR/$selection"
+
+# change directory in current shell (persistent)
+cd "$target" || { echo "⚠️  Could not cd into $target"; return 1; }
+
+# launch appropriate editor
+case "$selection" in
+  qualifying-exam|shaurita-qe-notebook|pah-linkage-analysis|reports|misc)
+    app="VS Code"
+    code .
+    ;;
+  *)
+    app="RStudio"
+    open-rstudio .
+    ;;
+esac
+
+# open a new iTerm2 TAB in that same directory
+osascript <<EOF
+tell application "iTerm2"
+  tell current window
+    create tab with default profile
+    tell current session
+      write text "cd '$target'"
+    end tell
+  end tell
+end tell
+EOF
+
+# styled confirmations (two lines)
+gum style --foreground 212 --bold "✔ Opened $selection in $app"
+gum style --foreground 108 "↳ Launched new iTerm2 tab in $target"

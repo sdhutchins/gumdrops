@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# ------------------------------------------------------------------
+# [Shaurita Hutchins] cgdsprojs
+#          This script launches CGDS projects using gum and iTerm2
+#          Usage: cgdsprojs
+
+BASE_DIR="$HOME/Documents/Git-Repos/cgds"
+
+# collect project directories
+projects=($(find "$BASE_DIR" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort))
+[ ${#projects[@]} -eq 0 ] && echo "No projects found in $BASE_DIR" && exit 1
+
+# interactive selection
+selection=$(printf "%s\n" "${projects[@]}" | gum choose --height 15 --header "Select a CGDS project to open:")
+[ -z "$selection" ] && echo "Cancelled." && exit 0
+
+target="$BASE_DIR/$selection"
+
+# change directory in current shell (persistent)
+cd "$target" || { echo "⚠️  Could not cd into $target"; return 1; }
+
+# launch correct app
+case "$selection" in
+  cf-molecular-modifiers|cgds-cookiecutter|cgds-devops-environments|cgds-template|cgds-uab-wordpress-site| \
+  charmomics|DITTO|kg-llm-bio|learnings_journal|manual-of-operations|mecfs-ggsashimi|project-ideas| \
+  pubtator-paper-pdf-downloader|RENET2|RENET2-GDA|rosalution|slack-bots|transcriptome-wide-splicing-analysis| \
+  varReport|varsparse|vep-pipeline|vma21-sashimi)
+    app="VS Code"
+    code .
+    ;;
+  contEXt|diffex|mecfs-dge-analysis|ptc-explorer|ptc-explorer-data-prep|shinyCohort|sigcomlincs)
+    app="RStudio"
+    open-rstudio .
+    ;;
+  *)
+    app="VS Code"
+    code .
+    ;;
+esac
+
+# open a new iTerm2 TAB in that same directory
+osascript <<EOF
+tell application "iTerm2"
+  tell current window
+    create tab with default profile
+    tell current session
+      write text "cd '$target'"
+    end tell
+  end tell
+end tell
+EOF
+
+# styled confirmations (two clean lines)
+gum style --foreground 212 --bold "✔ Opened $selection in $app"
+gum style --foreground 108 "↳ Launched new iTerm2 tab in $target"
